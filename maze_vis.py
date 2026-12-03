@@ -94,12 +94,8 @@ class MazeVisualizer:
         self.visited = visited
         self._draw_state(container, current, visited)
 
-        length = len(current) - 1
-        distinct = len(set(current)) - 1
         info = f'krok {self.steps}   čekajících cest: {len(container)}\n' \
-               f'délka aktuální cesty: {length}'
-        if distinct != length:
-            info += f' (opakuje políčka, různých jen {distinct + 1})'
+               f'délka aktuální cesty: {len(current) - 1}' + self._repeat_note(current)
         if visited is not None:
             info += f'   navštíveno: {len(visited)}'
         self._set_status(info)
@@ -116,8 +112,9 @@ class MazeVisualizer:
             self._set_status(f'Cesta neexistuje (po {self.steps} krocích).')
         else:
             self._draw_path(path, self.COLORS['found'], self.cell // 4)
+            self._draw_repeats(path, self.COLORS['found'])
             self._set_status(f'Cesta nalezena po {self.steps} krocích, '
-                             f'délka {len(path) - 1}.')
+                             f'délka {len(path) - 1}{self._repeat_note(path)}.')
         self.canvas.tag_raise('label')
         self.root.mainloop()
 
@@ -164,6 +161,22 @@ class MazeVisualizer:
             self.canvas.create_line(*pts, fill=color, width=width, tags='dyn',
                                     capstyle='round', joinstyle='round')
 
+    def _draw_repeats(self, path, color):
+        '''Označí políčka, kterými cesta prochází opakovaně (smyčka).'''
+        for p, k in collections.Counter(path).items():
+            if k > 1:
+                x0, y0, _, _ = self._rect(p.x, p.y)
+                self.canvas.create_text(x0 + 3, y0 + 1, text=f'{k}×', anchor='nw',
+                                        tags='dyn', fill=color,
+                                        font=('Helvetica', self.cell // 4, 'bold'))
+
+    @staticmethod
+    def _repeat_note(path):
+        distinct = len(set(path))
+        if distinct == len(path):
+            return ''
+        return f' (opakuje políčka, různých jen {distinct})'
+
     def _draw_state(self, container, current, visited):
         c, col = self.cell, self.COLORS
         self.canvas.delete('dyn')
@@ -186,13 +199,7 @@ class MazeVisualizer:
 
         # Aktuální cesta
         self._draw_path(current, col['current'], max(3, c // 5))
-        # Políčka, kterými aktuální cesta prochází opakovaně (smyčka)
-        for p, k in collections.Counter(current).items():
-            if k > 1:
-                x0, y0, _, _ = self._rect(p.x, p.y)
-                self.canvas.create_text(x0 + 3, y0 + 1, text=f'{k}×', anchor='nw',
-                                        tags='dyn', fill=col['current'],
-                                        font=('Helvetica', c // 4, 'bold'))
+        self._draw_repeats(current, col['current'])
 
         # Konce čekajících cest; číslo = kolik cest v tomto políčku končí
         for p, k in ends.items():
