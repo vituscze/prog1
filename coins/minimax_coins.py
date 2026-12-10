@@ -25,12 +25,16 @@ Program
 3. v okně tkinteru pak umožní tyto události procházet jednu po druhé.
 
 Spuštění:   python minimax_coins.py
+            python minimax_coins.py --verbose   (nebo -v)
+            Ve verbose režimu se navíc zobrazuje slovní vysvětlení
+            aktuálního kroku a výpis všech dosavadních kroků.
 Klávesy:    šipka vpravo = krok, šipka vlevo = zpět,
             mezerník = přehrát/pauza, Home = znovu od začátku
             (při psaní do pole s mincemi zkratky nefungují;
              Enter v tomto poli spustí novou hru)
 """
 
+import argparse
 import math
 import tkinter as tk
 from tkinter import messagebox
@@ -136,7 +140,7 @@ def fmt(v):
     if v == INF:
         return "+∞"
     if v == -INF:
-        return "-∞"
+        return "−∞"
     return str(v)
 
 
@@ -309,8 +313,9 @@ MODES = [("a) minimax bez prořezávání", "none"),
 
 
 class App:
-    def __init__(self, master):
+    def __init__(self, master, verbose=False):
         self.master = master
+        self.verbose = verbose  # zobrazovat vysvětlení kroků a jejich výpis?
         master.title("Minimax a alfa-beta prořezávání: hra s mincemi")
         self.coins = list(START_COINS)
         self.mode = tk.StringVar(value="none")
@@ -354,21 +359,8 @@ class App:
         self.counter = tk.Label(controls, font=("Helvetica", 11, "bold"))
         self.counter.pack(side=tk.LEFT, padx=16)
 
-        # vysvětlení aktuálního kroku
-        self.status = tk.Label(self.master, anchor="w", justify=tk.LEFT,
-                               font=("Helvetica", 12), wraplength=1300,
-                               bg="#f4f4f4", padx=8, pady=6)
-        self.status.pack(side=tk.TOP, fill=tk.X, padx=6, pady=4)
-
-        # historie všech dosavadních kroků (kliknutím na řádek se na něj skočí)
-        bottom = tk.Frame(self.master)
-        bottom.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=4)
-        self.history = tk.Listbox(bottom, height=7, font=trace_font(10))
-        scroll = tk.Scrollbar(bottom, command=self.history.yview)
-        self.history.config(yscrollcommand=scroll.set)
-        self.history.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        scroll.pack(side=tk.LEFT, fill=tk.Y)
-        self.history.bind("<<ListboxSelect>>", self.jump_from_history)
+        if self.verbose:
+            self.build_explanations()
 
         # strom
         frame = tk.Frame(self.master)
@@ -387,6 +379,24 @@ class App:
         self.master.bind("<Home>", self.shortcut(self.reset))
         # kliknutím do stromu se vrátí fokus z pole s mincemi
         self.canvas.bind("<Button-1>", lambda e: self.canvas.focus_set())
+
+    def build_explanations(self):
+        """Panely, které se zobrazují jen s přepínačem --verbose."""
+        # vysvětlení aktuálního kroku
+        self.status = tk.Label(self.master, anchor="w", justify=tk.LEFT,
+                               font=("Helvetica", 12), wraplength=1300,
+                               bg="#f4f4f4", padx=8, pady=6)
+        self.status.pack(side=tk.TOP, fill=tk.X, padx=6, pady=4)
+
+        # historie všech dosavadních kroků (kliknutím na řádek se na něj skočí)
+        bottom = tk.Frame(self.master)
+        bottom.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=4)
+        self.history = tk.Listbox(bottom, height=7, font=trace_font(10))
+        scroll = tk.Scrollbar(bottom, command=self.history.yview)
+        self.history.config(yscrollcommand=scroll.set)
+        self.history.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        scroll.pack(side=tk.LEFT, fill=tk.Y)
+        self.history.bind("<<ListboxSelect>>", self.jump_from_history)
 
     def shortcut(self, action):
         """Klávesová zkratka, která se nespustí při psaní do pole s mincemi."""
@@ -617,6 +627,9 @@ class App:
                  f"navštívené uzly: {visited} z {len(self.nodes)}     "
                  f"prořezané: {pruned}")
 
+        if not self.verbose:
+            return
+
         if current is None:
             self.status.config(text="Stiskněte Krok ▶ (nebo šipku vpravo) "
                                     "a prohledávání začne v kořeni.")
@@ -653,11 +666,17 @@ class App:
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Minimax a alfa-beta prořezávání: hra s mincemi")
+    parser.add_argument("-v", "--verbose", action="store_true",
+                        help="zobrazit slovní vysvětlení kroků a jejich výpis")
+    args = parser.parse_args()
+
     root = tk.Tk()
     width = min(1500, root.winfo_screenwidth() - 40)
     height = min(900, root.winfo_screenheight() - 80)
     root.geometry(f"{width}x{height}")
-    App(root)
+    App(root, verbose=args.verbose)
     root.mainloop()
 
 
