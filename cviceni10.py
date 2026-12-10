@@ -63,8 +63,8 @@ def minimax(score, coins, first_player):
 
     visited_total = 1
     best_score = -math.inf if first_player else math.inf
-    for raw_gain, rem in moves(coins):
-        gain = raw_gain if first_player else -raw_gain
+    for taken, rem in moves(coins):
+        gain = sum(taken) if first_player else -sum(taken)
         new_score, visisted = minimax(score + gain, rem, not first_player)
         visited_total += visisted
         # První hráč maximalizuje, druhý minimalizuje
